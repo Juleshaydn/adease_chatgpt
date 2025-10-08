@@ -1,0 +1,298 @@
+openapi: 3.1.0
+info:
+  title: AdEase Facebook Ads Manager
+  description: Create and manage Facebook ad campaigns, ad sets, and creatives through conversational AI
+  version: 1.0.0
+servers:
+  - url: https://dbebc2215f2f.ngrok-free.app
+    description: Development server via ngrok
+
+paths:
+  /functions/list_ad_accounts:
+    post:
+      operationId: listAdAccounts
+      summary: List user's Facebook ad accounts
+      description: Retrieve all ad accounts the authenticated user has access to
+      responses:
+        '200':
+          description: Successfully retrieved ad accounts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      adAccounts:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              description: Ad account ID with act_ prefix
+                            accountId:
+                              type: string
+                              description: Numeric account ID
+                            name:
+                              type: string
+                              description: Account name
+                            currency:
+                              type: string
+                              description: Account currency (e.g., GBP, USD)
+                            status:
+                              type: integer
+                              description: Account status (1 = active)
+
+  /functions/create_campaign:
+    post:
+      operationId: createCampaign
+      summary: Create a new Facebook ad campaign
+      description: Create a campaign with specified name, objective, and settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ad_account_id
+                - name
+                - objective
+              properties:
+                ad_account_id:
+                  type: string
+                  description: The Facebook ad account ID (format act_XXXXXXXXX)
+                  example: "act_164813806395062"
+                name:
+                  type: string
+                  description: Campaign name
+                  example: "Summer Sale 2025"
+                objective:
+                  type: string
+                  enum:
+                    - OUTCOME_AWARENESS
+                    - OUTCOME_ENGAGEMENT
+                    - OUTCOME_LEADS
+                    - OUTCOME_SALES
+                    - OUTCOME_TRAFFIC
+                    - OUTCOME_APP_PROMOTION
+                  description: Campaign objective
+                  example: "OUTCOME_TRAFFIC"
+                status:
+                  type: string
+                  enum:
+                    - ACTIVE
+                    - PAUSED
+                  default: PAUSED
+                  description: Campaign status (always create as PAUSED for review)
+                special_ad_categories:
+                  type: array
+                  items:
+                    type: string
+                  description: Special ad categories if applicable
+      responses:
+        '200':
+          description: Campaign created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      campaignId:
+                        type: string
+                        description: The created campaign ID
+                      message:
+                        type: string
+                        description: Success message
+
+  /functions/get_pages:
+    post:
+      operationId: getPages
+      summary: Get user's Facebook pages
+      description: Retrieve Facebook pages the user manages (needed for ad creatives)
+      responses:
+        '200':
+          description: Successfully retrieved pages
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      pages:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              description: Page ID
+                            name:
+                              type: string
+                              description: Page name
+
+  /functions/update_status:
+    post:
+      operationId: updateStatus
+      summary: Update campaign/ad set/ad status
+      description: Change the status of a campaign, ad set, or ad (pause, activate, delete)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - object_id
+                - status
+              properties:
+                object_id:
+                  type: string
+                  description: The ID of the campaign, ad set, or ad to update
+                  example: "120238250451170012"
+                status:
+                  type: string
+                  enum:
+                    - ACTIVE
+                    - PAUSED
+                    - DELETED
+                    - ARCHIVED
+                  description: New status to set
+                  example: "PAUSED"
+      responses:
+        '200':
+          description: Status updated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      message:
+                        type: string
+                        description: Confirmation message
+
+  /functions/create_adset:
+    post:
+      operationId: createAdSet
+      summary: Create ad set within a campaign
+      description: Create an ad set with targeting, budget, and optimization settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - ad_account_id
+                - campaign_id
+                - name
+                - targeting
+              properties:
+                ad_account_id:
+                  type: string
+                  description: Ad account ID
+                campaign_id:
+                  type: string
+                  description: Campaign ID to attach this ad set to
+                name:
+                  type: string
+                  description: Ad set name
+                daily_budget:
+                  type: integer
+                  description: Daily budget in cents (e.g., 5000 = $50 or £50)
+                billing_event:
+                  type: string
+                  enum: [IMPRESSIONS, LINK_CLICKS, APP_INSTALLS, VIDEO_VIEWS]
+                  default: IMPRESSIONS
+                optimization_goal:
+                  type: string
+                  enum: [REACH, LINK_CLICKS, IMPRESSIONS, LANDING_PAGE_VIEWS, POST_ENGAGEMENT]
+                  default: LINK_CLICKS
+                targeting:
+                  type: object
+                  description: Targeting specification
+                  properties:
+                    geo_locations:
+                      type: object
+                      properties:
+                        countries:
+                          type: array
+                          items:
+                            type: string
+                          description: Country codes (e.g., US, GB, CA)
+                    age_min:
+                      type: integer
+                      minimum: 18
+                      maximum: 65
+                    age_max:
+                      type: integer
+                      minimum: 18
+                      maximum: 65
+                status:
+                  type: string
+                  enum: [ACTIVE, PAUSED]
+                  default: PAUSED
+      responses:
+        '200':
+          description: Ad set created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      adSetId:
+                        type: string
+                      message:
+                        type: string
+
+components:
+  schemas: {}
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://www.facebook.com/v22.0/dialog/oauth
+          tokenUrl: https://graph.facebook.com/oauth/access_token
+          scopes:
+            email: Access user email
+            ads_management: Create and manage ads
+            ads_read: Read ad data
+            public_profile: Access public profile
+            pages_show_list: List user's pages
+            pages_read_engagement: Read page engagement
+            business_management: Manage business assets
+
+security:
+  - oauth2:
+      - email
+      - ads_management
+      - ads_read
+      - public_profile
+      - pages_show_list
+      - pages_read_engagement
+      - business_management
+

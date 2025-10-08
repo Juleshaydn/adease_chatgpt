@@ -1,0 +1,380 @@
+{
+  "schema_version": "1.0",
+  "name": "AdEase Facebook Ads Manager",
+  "description": "Create and manage Facebook ad campaigns, ad sets, and creatives directly from ChatGPT",
+  "version": "1.0.0",
+  "authentication": {
+    "type": "oauth",
+    "oauth_config": {
+      "client_id": "812235710403655",
+      "authorization_url": "https://www.facebook.com/v20.0/dialog/oauth",
+      "token_url": "https://graph.facebook.com/oauth/access_token",
+      "scopes": [
+        "email",
+        "ads_management",
+        "ads_read",
+        "public_profile",
+        "pages_show_list",
+        "pages_read_engagement",
+        "business_management"
+      ]
+    }
+  },
+  "api": {
+    "base_url": "https://dbebc2215f2f.ngrok-free.app",
+    "endpoints": [
+      {
+        "path": "/functions/connect_facebook",
+        "method": "POST",
+        "description": "Generate Facebook OAuth URL for user to connect their account"
+      },
+      {
+        "path": "/functions/list_ad_accounts",
+        "method": "POST",
+        "description": "List all ad accounts the user has access to"
+      },
+      {
+        "path": "/functions/create_campaign",
+        "method": "POST",
+        "description": "Create a new Facebook ad campaign"
+      },
+      {
+        "path": "/functions/create_adset",
+        "method": "POST",
+        "description": "Create a new ad set within a campaign"
+      },
+      {
+        "path": "/functions/upload_image",
+        "method": "POST",
+        "description": "Upload an image for ad creative"
+      },
+      {
+        "path": "/functions/create_creative",
+        "method": "POST",
+        "description": "Create ad creative with images and copy"
+      },
+      {
+        "path": "/functions/create_ad",
+        "method": "POST",
+        "description": "Create an ad by attaching creative to an ad set"
+      },
+      {
+        "path": "/functions/get_insights",
+        "method": "POST",
+        "description": "Get performance insights for campaigns, ad sets, or ads"
+      },
+      {
+        "path": "/functions/update_status",
+        "method": "POST",
+        "description": "Update status (pause/activate) of campaigns, ad sets, or ads"
+      },
+      {
+        "path": "/functions/get_pages",
+        "method": "POST",
+        "description": "Get user's Facebook pages"
+      }
+    ]
+  },
+  "functions": [
+    {
+      "name": "connect_facebook",
+      "description": "Generate a Facebook OAuth URL for the user to connect their Facebook account and grant permissions to manage ads",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "description": "Optional session ID to maintain conversation state"
+          }
+        },
+        "required": []
+      }
+    },
+    {
+      "name": "list_ad_accounts",
+      "description": "Retrieve a list of all Facebook ad accounts the user has access to",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    },
+    {
+      "name": "create_campaign",
+      "description": "Create a new Facebook advertising campaign with specified objective and settings",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ad_account_id": {
+            "type": "string",
+            "description": "The Facebook ad account ID (format: act_XXXXXXXXX)"
+          },
+          "name": {
+            "type": "string",
+            "description": "Campaign name"
+          },
+          "objective": {
+            "type": "string",
+            "enum": [
+              "OUTCOME_AWARENESS",
+              "OUTCOME_ENGAGEMENT",
+              "OUTCOME_LEADS",
+              "OUTCOME_SALES",
+              "OUTCOME_TRAFFIC",
+              "OUTCOME_APP_PROMOTION"
+            ],
+            "description": "Campaign objective"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "PAUSED"],
+            "description": "Campaign status (default: PAUSED)",
+            "default": "PAUSED"
+          },
+          "special_ad_categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Special ad categories if applicable (e.g., CREDIT, EMPLOYMENT, HOUSING)"
+          }
+        },
+        "required": ["ad_account_id", "name", "objective"]
+      }
+    },
+    {
+      "name": "create_adset",
+      "description": "Create a new ad set within a campaign with targeting, budget, and optimization settings",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ad_account_id": {
+            "type": "string",
+            "description": "The Facebook ad account ID"
+          },
+          "campaign_id": {
+            "type": "string",
+            "description": "The campaign ID to create the ad set under"
+          },
+          "name": {
+            "type": "string",
+            "description": "Ad set name"
+          },
+          "daily_budget": {
+            "type": "number",
+            "description": "Daily budget in cents (e.g., 1000 = $10.00)"
+          },
+          "billing_event": {
+            "type": "string",
+            "enum": ["IMPRESSIONS", "LINK_CLICKS", "APP_INSTALLS", "VIDEO_VIEWS"],
+            "description": "What you're being billed for",
+            "default": "IMPRESSIONS"
+          },
+          "optimization_goal": {
+            "type": "string",
+            "enum": ["REACH", "LINK_CLICKS", "IMPRESSIONS", "LANDING_PAGE_VIEWS", "POST_ENGAGEMENT"],
+            "description": "Optimization goal for ad delivery",
+            "default": "REACH"
+          },
+          "targeting": {
+            "type": "object",
+            "description": "Targeting specification (geo, demographics, interests)",
+            "properties": {
+              "geo_locations": {
+                "type": "object",
+                "properties": {
+                  "countries": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "Country codes (e.g., ['US', 'CA'])"
+                  }
+                }
+              },
+              "age_min": {
+                "type": "number",
+                "description": "Minimum age (18-65)"
+              },
+              "age_max": {
+                "type": "number",
+                "description": "Maximum age (18-65)"
+              },
+              "genders": {
+                "type": "array",
+                "items": {"type": "number"},
+                "description": "Gender targeting: 1=male, 2=female"
+              }
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "PAUSED"],
+            "description": "Ad set status",
+            "default": "PAUSED"
+          }
+        },
+        "required": ["ad_account_id", "campaign_id", "name", "targeting"]
+      }
+    },
+    {
+      "name": "upload_image",
+      "description": "Upload an image to Facebook for use in ad creatives",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ad_account_id": {
+            "type": "string",
+            "description": "The Facebook ad account ID"
+          },
+          "image_url": {
+            "type": "string",
+            "description": "URL of the image to upload (must be publicly accessible)"
+          },
+          "file_name": {
+            "type": "string",
+            "description": "Optional filename for the image"
+          }
+        },
+        "required": ["ad_account_id", "image_url"]
+      }
+    },
+    {
+      "name": "create_creative",
+      "description": "Create ad creative with copy, images, and call-to-action",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ad_account_id": {
+            "type": "string",
+            "description": "The Facebook ad account ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Creative name"
+          },
+          "page_id": {
+            "type": "string",
+            "description": "Facebook page ID to use for the ad"
+          },
+          "object_story_spec": {
+            "type": "object",
+            "description": "Creative specification with message, link, image, CTA",
+            "properties": {
+              "page_id": {
+                "type": "string"
+              },
+              "link_data": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "Primary ad text"
+                  },
+                  "link": {
+                    "type": "string",
+                    "description": "Destination URL"
+                  },
+                  "image_hash": {
+                    "type": "string",
+                    "description": "Image hash from upload_image"
+                  },
+                  "call_to_action": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": ["LEARN_MORE", "SHOP_NOW", "SIGN_UP", "DOWNLOAD", "GET_QUOTE"],
+                        "description": "Call to action button type"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": ["ad_account_id", "name", "page_id", "object_story_spec"]
+      }
+    },
+    {
+      "name": "create_ad",
+      "description": "Create an ad by attaching a creative to an ad set",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "ad_account_id": {
+            "type": "string",
+            "description": "The Facebook ad account ID"
+          },
+          "name": {
+            "type": "string",
+            "description": "Ad name"
+          },
+          "adset_id": {
+            "type": "string",
+            "description": "The ad set ID to attach this ad to"
+          },
+          "creative_id": {
+            "type": "string",
+            "description": "The creative ID to use for this ad"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "PAUSED"],
+            "description": "Ad status",
+            "default": "PAUSED"
+          }
+        },
+        "required": ["ad_account_id", "name", "adset_id", "creative_id"]
+      }
+    },
+    {
+      "name": "get_insights",
+      "description": "Get performance metrics and insights for a campaign, ad set, or ad",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "The ID of the campaign, ad set, or ad to get insights for"
+          },
+          "date_preset": {
+            "type": "string",
+            "enum": ["today", "yesterday", "last_7d", "last_14d", "last_30d", "lifetime"],
+            "description": "Date range for insights",
+            "default": "last_7d"
+          }
+        },
+        "required": ["object_id"]
+      }
+    },
+    {
+      "name": "update_status",
+      "description": "Update the status of a campaign, ad set, or ad (pause, activate, etc.)",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "object_id": {
+            "type": "string",
+            "description": "The ID of the object to update"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["ACTIVE", "PAUSED", "DELETED", "ARCHIVED"],
+            "description": "New status"
+          }
+        },
+        "required": ["object_id", "status"]
+      }
+    },
+    {
+      "name": "get_pages",
+      "description": "Get a list of Facebook pages the user manages",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "required": []
+      }
+    }
+  ]
+}
+
